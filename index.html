@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lit 2027</title>
+<meta name="claude:search" content="A 365-day habit tracker for 2027. Tick daily habits and each completed day is crossed off on a year wall calendar. Shows streaks, year progress, monthly progress and progress for each habit.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#edf0f5;--card:#fff;--ink:#16213e;--mute:#596580;--line:#cbd2de;--red:#d62f3f;--green:#17795a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10172a;--card:#19223a;--ink:#eef1f8;--mute:#a3aec7;--line:#34405e;--red:#ff6674;--green:#3fbf91;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10172a;--card:#19223a;--ink:#eef1f8;--mute:#a3aec7;--line:#34405e;--red:#ff6674;--green:#3fbf91;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:24px 14px}
+h1{font-size:clamp(2.2rem,8vw,3.8rem);line-height:1;margin:0;font-weight:800}
+h2{font-size:1.2rem;margin:0 0 10px}
+h3{font-size:1rem;margin:0 0 6px}
+p{margin:6px 0;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0;margin-top:14px}
+.cols{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
+label{display:flex;gap:10px;align-items:center;flex:1;min-width:0;overflow-wrap:anywhere}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--green);flex:none}
+button,input[type=text]{font:inherit;color:inherit;border-radius:4px}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.4}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+.rm{background:none;border:0;color:var(--mute);font-size:.8rem}
+.main{background:var(--red);color:var(--card);border:0;padding:10px;width:100%;font-weight:800;margin-top:12px}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1;min-width:0;background:none;border:1px solid var(--line);padding:8px}
+.add button{background:none;border:1px solid var(--ink);padding:8px 14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stats strong{display:block;font-size:2.2rem;line-height:1.1;font-weight:800}
+progress{width:100%;height:10px;accent-color:var(--green)}
+.bars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;text-align:center;font-size:.7rem}
+.bar{height:90px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line)}
+.bar i{display:block;width:100%;background:var(--green)}
+#cal{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.grid b{font-size:.7rem;color:var(--mute)}
+.day{position:relative;aspect-ratio:1;padding:0;background:none;border:1px solid var(--line);font-size:.75rem}
+.day.sel{border:2px solid var(--ink)}
+.day.x::before,.day.x::after{content:"";position:absolute;left:8%;right:8%;top:calc(50% - 1.5px);height:3px;border-radius:3px;background:var(--red);transform:rotate(45deg)}
+.day.x::after{transform:rotate(-43deg)}
+</style>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Lit 2027">
+<meta name="theme-color" content="#edf0f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10172a" media="(prefers-color-scheme: dark)">
+</head>
+<body>
+<main>
+<h1>Cross off 2027</h1>
+<p id="note" role="status">Loading your progress…</p>
+<div class="cols">
+<section>
+<h2 id="dayTitle">Today</h2>
+<ul id="habits"></ul>
+<button class="main" id="cut">Cross off this day</button>
+<div class="add"><input type="text" id="name" maxlength="60" placeholder="New habit" aria-label="New habit name"><button id="add">Add habit</button></div>
+</section>
+<section>
+<h2>Your year</h2>
+<div class="stats" id="stats"></div>
+<p id="pct"></p>
+<progress id="year" max="365" value="0" aria-label="Year progress"></progress>
+</section>
+<section><h2>Each habit</h2><div id="byHabit"></div></section>
+<section><h2>Month by month</h2><div class="bars" id="bars"></div><p>Share of each month’s days crossed off.</p></section>
+</div>
+<section>
+<h2>Calendar</h2>
+<p>A day gets a red cross when every habit is ticked. Green shading means partly done. Tap any past day to fill it in.</p>
+<div id="cal"></div>
+</section>
+</main>
+<script>
+const Y=2027,$=i=>document.getElementById(i),pad=n=>String(n).padStart(2,'0');
+const MONTHS='January February March April May June July August September October November December'.split(' ');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const DAYS=Array.from({length:365},(_,i)=>key(new Date(Y,0,i+1)));
+let T=key(new Date());if(T<DAYS[0])T=DAYS[0];if(T>DAYS[364])T=DAYS[364];
+let sel=T,ready=false,ref=null,saving=false,dirty=false;
+let state={habits:[{id:'a',name:'Work or study for 2 hours',from:DAYS[0]},{id:'b',name:'Exercise for 30 minutes',from:DAYS[0]},{id:'c',name:'Read 10 pages',from:DAYS[0]}],log:{}};
+const ticked=(d,id)=>(state.log[d]||[]).includes(id);
+const active=d=>state.habits.filter(h=>h.from<=d);
+const count=d=>active(d).filter(h=>ticked(d,h.id)).length;
+const done=d=>active(d).length>0&&count(d)===active(d).length;
+const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const note=t=>$('note').textContent=t;
+
+function render(){
+ const focus=document.activeElement?.dataset?.k;
+ $('dayTitle').textContent=(sel===T?'Today, ':'')+new Date(sel+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'});
+ $('habits').replaceChildren(...active(sel).map(h=>{
+  const c=el('input',{type:'checkbox',checked:ticked(sel,h.id),disabled:!ready});c.dataset.k='h'+h.id;
+  c.onchange=()=>{const s=new Set(state.log[sel]||[]);c.checked?s.add(h.id):s.delete(h.id);state.log[sel]=[...s];change()};
+  const x=el('button',{className:'rm',textContent:'Remove',disabled:!ready});
+  x.onclick=()=>{if(x.textContent==='Remove'){x.textContent='Tap again to remove';return}state.habits=state.habits.filter(a=>a.id!==h.id);change()};
+  return el('li',{},el('label',{},c,el('span',{textContent:h.name})),x)}));
+ if(!active(sel).length)$('habits').append(el('li',{textContent:'No habits for this day. Add one below.'}));
+ $('cut').textContent=done(sel)?'Undo cross-off':'Cross off this day';
+ $('cut').disabled=!ready||!active(sel).length;$('add').disabled=!ready;
+
+ let total=0,run=0,best=0;
+ for(const d of DAYS){if(d>T)break;if(done(d)){total++;run++;best=Math.max(best,run)}else if(d!==T)run=0}
+ $('stats').replaceChildren(...[[total,'days crossed off'],[run,'day current streak'],[best,'day best streak'],[364-DAYS.indexOf(T),'days left after today']].map(([n,t])=>el('div',{},el('strong',{textContent:n}),t)));
+ $('year').value=total;$('pct').textContent=`${total} of 365 days (${(total/365*100).toFixed(1)}%)`;
+
+ $('byHabit').replaceChildren(...state.habits.map(h=>{
+  const span=DAYS.filter(d=>d>=h.from&&d<=T),n=span.filter(d=>ticked(d,h.id)).length,p=span.length?Math.round(n/span.length*100):0;
+  return el('div',{},el('div',{textContent:`${h.name}: ${n} of ${span.length} days (${p}%)`}),el('progress',{max:100,value:p}))}));
+
+ $('bars').replaceChildren();$('cal').replaceChildren();
+ MONTHS.forEach((m,i)=>{
+  const days=DAYS.filter(d=>+d.slice(5,7)===i+1),p=Math.round(days.filter(done).length/days.length*100);
+  const fill=el('i');fill.style.height=p+'%';
+  $('bars').append(el('div',{title:`${m}: ${p}%`},el('div',{className:'bar'},fill),m.slice(0,1)));
+  const grid=el('div',{className:'grid'},...[...'SMTWTFS'].map(w=>el('b',{textContent:w})));
+  for(let j=new Date(Y,i,1).getDay();j>0;j--)grid.append(el('span'));
+  days.forEach(d=>{
+   const b=el('button',{textContent:+d.slice(8),className:'day'+(done(d)?' x':'')+(d===sel?' sel':''),disabled:d>T});
+   const c=count(d);
+   if(c&&!done(d))b.style.background=`color-mix(in srgb,var(--green) ${Math.round(c/active(d).length*50)}%,transparent)`;
+   b.setAttribute('aria-label',`${+d.slice(8)} ${m}${done(d)?', crossed off':''}`);
+   b.dataset.k=d;b.onclick=()=>{sel=d;render()};grid.append(b)});
+  $('cal').append(el('div',{},el('h3',{textContent:m}),grid))});
+ if(focus)document.querySelector(`[data-k="${focus}"]`)?.focus({preventScroll:true});
+}
+
+function change(){render();save()}
+async function save(){
+ if(!ref){try{localStorage.setItem('crossoff2027',JSON.stringify(state))}catch{note('This browser can’t save your progress.')}return}
+ dirty=true;if(saving)return;saving=true;
+ while(dirty){dirty=false;
+  try{await ref.set(JSON.parse(JSON.stringify(state)));note('Saved.')}
+  catch{note('Couldn’t save your last change. Change it again to retry.')}}
+ saving=false;
+}
+$('cut').onclick=()=>{state.log[sel]=done(sel)?[]:active(sel).map(h=>h.id);change()};
+function add(){const name=$('name').value.trim();if(!name||!ready)return;sel=T;state.habits.push({id:Date.now().toString(36),name,from:T});$('name').value='';change()}
+$('add').onclick=add;$('name').onkeydown=e=>{if(e.key==='Enter')add()};
+
+function local(){
+ try{const s=JSON.parse(localStorage.getItem('crossoff2027'));if(s?.habits)state=s}catch{}
+ ready=true;note('Your progress is saved in this browser only.');render();
+}
+async function init(){
+ render();
+ if(!window.claude?.use)return local();
+ const slow=setTimeout(()=>note('Your saved data hasn’t loaded. Reload the page to try again.'),10000);
+ const fail=()=>{clearTimeout(slow);note('Couldn’t load your saved data. Reload the page to try again.')};
+ try{
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  const id=db&&user?await user.id():null;
+  if(!id){clearTimeout(slow);return local()}
+  ref=db.collection('data/users/'+id).doc('tracker');
+  ref.onSnapshot(s=>{
+   if(s.metadata?.fromCache)return;
+   clearTimeout(slow);
+   if(s.exists&&!saving&&!dirty)state=JSON.parse(JSON.stringify(s.data()));
+   state.log=state.log||{};
+   ready=true;note('Your progress saves automatically.');render()},fail);
+ }catch{fail()}
+}
+init();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+document.addEventListener('visibilitychange',()=>{let n=key(new Date());if(n<DAYS[0])n=DAYS[0];if(n>DAYS[364])n=DAYS[364];if(!document.hidden&&n!==T)location.reload()});
+</script>
+</body>
+</html>
